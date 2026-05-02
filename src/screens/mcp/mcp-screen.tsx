@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { McpServerCard } from './components/mcp-server-card'
 import { McpServerDialog } from './components/mcp-server-dialog'
+import { useMcpCapabilityMode } from './hooks/use-mcp-capability-mode'
 import { useMcpServers } from './hooks/use-mcp-servers'
 import { MCP_PRESETS } from './presets'
 import type { McpClientInput, McpServer } from '@/types/mcp'
@@ -14,6 +15,7 @@ export function McpScreen() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<McpServer | McpClientInput | null>(null)
 
+  const { mode: capabilityMode } = useMcpCapabilityMode()
   const query = useMcpServers({ tab, category, search })
   const servers = query.data?.servers ?? []
   const categories = query.data?.categories ?? ['All']
@@ -83,6 +85,15 @@ export function McpScreen() {
 
   return (
     <div className="flex h-full flex-col gap-4 p-6">
+      {capabilityMode === 'fallback' ? (
+        <div
+          role="status"
+          className="rounded-md border border-amber-400/70 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+        >
+          ⚠ Local fallback mode — using config.yaml. Test, Discover, and Logs
+          require the new hermes-agent /api/mcp endpoints.
+        </div>
+      ) : null}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-primary-900">MCP Servers</h1>
