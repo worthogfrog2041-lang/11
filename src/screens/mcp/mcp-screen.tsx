@@ -18,20 +18,55 @@ export function McpScreen() {
   const servers = query.data?.servers ?? []
   const categories = query.data?.categories ?? ['All']
 
+  const filteredPresets = useMemo(() => {
+    if (tab !== 'catalog') return MCP_PRESETS
+    const q = search.trim().toLowerCase()
+    if (!q) return MCP_PRESETS
+    return MCP_PRESETS.filter(
+      (preset) =>
+        preset.name.toLowerCase().includes(q) ||
+        preset.description.toLowerCase().includes(q),
+    )
+  }, [tab, search])
+
   const presetCards = useMemo(() => {
     if (tab !== 'catalog') return null
+    if (filteredPresets.length === 0) {
+      return (
+        <div className="rounded-xl border border-dashed border-primary-200 bg-primary-100/40 px-4 py-8 text-center">
+          <p className="text-sm font-medium text-primary-700">
+            No presets match “{search.trim()}”
+          </p>
+          <p className="mt-1 text-xs text-primary-500">
+            Try a different search term.
+          </p>
+        </div>
+      )
+    }
     return (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        {MCP_PRESETS.map((preset) => (
-          <div key={preset.id} className="rounded-xl border border-primary-200 bg-white p-4 shadow-sm">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="font-semibold text-primary-900">{preset.name}</h3>
-                <p className="mt-1 text-xs text-primary-500">{preset.description}</p>
+        {filteredPresets.map((preset) => (
+          <article
+            key={preset.id}
+            className="flex flex-col gap-2 rounded-2xl border border-primary-200 bg-primary-50/85 p-4 shadow-sm backdrop-blur-sm"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-1">
+                <h3 className="text-base font-medium text-ink text-balance">
+                  {preset.name}
+                </h3>
+                <p className="text-xs text-primary-500 text-pretty">
+                  {preset.description}
+                </p>
               </div>
+              <span className="shrink-0 rounded-md border border-primary-200 bg-primary-100/60 px-2 py-0.5 text-[11px] font-medium text-primary-500">
+                {preset.category}
+              </span>
+            </div>
+            <div className="mt-auto flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
-                className="shrink-0 rounded border border-primary-300 px-3 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50"
+                className="rounded border border-primary-300 px-3 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50"
                 onClick={() => {
                   setEditing(preset.template)
                   setDialogOpen(true)
@@ -40,11 +75,11 @@ export function McpScreen() {
                 Install
               </button>
             </div>
-          </div>
+          </article>
         ))}
       </div>
     )
-  }, [tab])
+  }, [tab, filteredPresets, search])
 
   return (
     <div className="flex h-full flex-col gap-4 p-6">
@@ -82,15 +117,17 @@ export function McpScreen() {
           </button>
         ))}
       </nav>
-      {tab !== 'catalog' ? (
-        <div className="flex flex-wrap gap-2">
-          <input
-            type="search"
-            placeholder="Search servers…"
-            className="flex-1 rounded border border-primary-300 px-3 py-1.5 text-sm"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+      <div className="flex flex-wrap gap-2">
+        <input
+          type="search"
+          placeholder={
+            tab === 'catalog' ? 'Search presets…' : 'Search servers…'
+          }
+          className="flex-1 rounded border border-primary-300 px-3 py-1.5 text-sm"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {tab !== 'catalog' ? (
           <select
             className="rounded border border-primary-300 px-3 py-1.5 text-sm"
             value={category}
@@ -102,8 +139,8 @@ export function McpScreen() {
               </option>
             ))}
           </select>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       <div className="flex-1 overflow-y-auto">
         {tab === 'catalog' ? (
           presetCards
